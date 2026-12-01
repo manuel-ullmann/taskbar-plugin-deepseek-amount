@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.local.deepseekmonitor",
+        "Name": "DeepSeek Monitor",
+        "Description": "DeepSeek API Amount",
+        "Icon": "utilities-system-monitor",
+        "Version": "@VERSION@",
+        "License": "MIT",
+        "Category": "Online Services"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
