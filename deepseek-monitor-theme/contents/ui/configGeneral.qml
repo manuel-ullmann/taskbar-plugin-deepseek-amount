@@ -4,10 +4,9 @@ import QtQuick.Layouts
 Item {
     property alias cfg_apiKey: key.text
     property alias cfg_refreshIntervalMinutes: refreshInterval.value
-    property alias cfg_amountColorMode: amountColorMode.currentIndex
     property alias cfg_redThresholdCents: redThreshold.value
-    property alias cfg_lightAmountColor: lightAmountColor.text
-    property alias cfg_darkAmountColor: darkAmountColor.text
+    property alias cfg_useCustomColor: useCustomColor.checked
+    property alias cfg_customColor: customColor.text
     property alias cfg_showThemeDiagnostics: showThemeDiagnostics.checked
     ColumnLayout {
         anchors.fill: parent
@@ -16,17 +15,11 @@ Item {
         QQC.Label { text: "Refresh interval (minutes)" }
         QQC.SpinBox { id: refreshInterval; from: 1; to: 1440; value: 15; editable: true; Layout.fillWidth: true }
         QQC.Label { text: "Taskbar amount color" }
-        QQC.ComboBox { id: amountColorMode; model: ["System (automatic)", "Light", "Dark"]; Layout.fillWidth: true }
-        QQC.Label { text: "System follows the light/dark switch of the Plasma theme automatically (Plasma style colors). If the panel is dark but the text stays dark, select \"Dark\"."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-        QQC.Label { text: "Light mode text color" }
+        QQC.Label { text: "Automatic: the amount uses the text color of the panel's Plasma color group, so it always contrasts with the panel and follows every light/dark switch by itself."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+        QQC.CheckBox { id: useCustomColor; text: "Use a custom text color instead" }
         RowLayout {
-            Rectangle { width: 24; height: 24; color: lightAmountColor.text; border.color: "#808080" }
-            QQC.TextField { id: lightAmountColor; text: "#000000"; placeholderText: "#000000"; Layout.fillWidth: true }
-        }
-        QQC.Label { text: "Dark mode text color" }
-        RowLayout {
-            Rectangle { width: 24; height: 24; color: darkAmountColor.text; border.color: "#808080" }
-            QQC.TextField { id: darkAmountColor; text: "#FFFFFF"; placeholderText: "#FFFFFF"; Layout.fillWidth: true }
+            Rectangle { width: 24; height: 24; color: customColor.text; border.color: "#808080" }
+            QQC.TextField { id: customColor; text: "#FFFFFF"; placeholderText: "#FFFFFF"; enabled: useCustomColor.checked; Layout.fillWidth: true }
         }
         QQC.Label { text: "Red background at or below (USD)" }
         QQC.SpinBox {

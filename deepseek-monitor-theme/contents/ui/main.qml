@@ -15,37 +15,20 @@ PlasmoidItem {
     property var current: ({})
     property string lastKey: ""
 
-    // Plasma's own text color for this widget. Kirigami.Theme follows the
-    // currently active Plasma color scheme and is re-evaluated automatically
-    // on every light/dark switch (including time based switching), so the
-    // amount follows the taskbar without any polling.
+    // Plasma draws the panel background with the "Complementary" color group
+    // (that group is dark in Breeze Light as well as in Breeze Dark). Asking for
+    // the normal window text color therefore returns a dark color on a light
+    // scheme while the panel itself is dark. The compact representation below
+    // resolves its color inside the Complementary group instead, so the amount
+    // always contrasts with the real panel background, and Plasma refreshes it
+    // on every light/dark switch. No guessing, no polling.
     readonly property color systemTextColor: Kirigami.Theme.textColor
 
-    // Light text means a dark background and therefore the dark theme. The
-    // background color is only used as a fallback because panels can use a
-    // different Plasma color group than the window background.
-    readonly property bool darkTheme: {
-        if (systemTextColor.a > 0)
-            return systemTextColor.computeLuminance() > 0.5
-        return Kirigami.Theme.backgroundColor.computeLuminance() < 0.5
-    }
-
-    readonly property color lightAmountColor: validColor(
-        Plasmoid.configuration.lightAmountColor, "#000000")
-    readonly property color darkAmountColor: validColor(
-        Plasmoid.configuration.darkAmountColor, "#FFFFFF")
+    // Opt-in manual override for unusual panels.
+    readonly property color customTextColor: validColor(
+        Plasmoid.configuration.customColor, "#FFFFFF")
 
     readonly property color alertColor: "#e53935"
-
-    // Text color only follows the light/dark theme (or the manual override).
-    // The limit warning is not drawn with the text color anymore.
-    property color taskbarAmountColor: {
-        switch (Number(Plasmoid.configuration.amountColorMode)) {
-        case 1: return lightAmountColor
-        case 2: return darkAmountColor
-        default: return darkTheme ? darkAmountColor : lightAmountColor
-        }
-    }
 
     readonly property bool limitReached: isRedThresholdReached()
 
@@ -53,10 +36,6 @@ PlasmoidItem {
     // the USD amount drops to or below the configured limit.
     readonly property color taskbarBackgroundColor: limitReached
         ? alertColor : "transparent"
-
-    // Keep the amount readable while the red warning background is shown.
-    readonly property color taskbarTextColor: limitReached
-        ? "#ffffff" : taskbarAmountColor
 
     function validColor(value, fallback) {
         const text = String(value || "").trim()
@@ -191,6 +170,12 @@ PlasmoidItem {
     compactRepresentation: Item {
         id: compact
 
+        // The panel background uses this Plasma color group. Resolving the text
+        // color here is what makes the amount readable in light and dark themes
+        // and lets it follow the automatic light/dark switch.
+        Kirigami.Theme.inherit: false
+        Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+
         readonly property int horizontalPadding: 6
         readonly property int verticalPadding: 2
 
@@ -209,7 +194,13 @@ PlasmoidItem {
         PC.Label {
             id: amount
             anchors.centerIn: parent
-            color: root.taskbarTextColor
+            color: {
+                if (root.limitReached)
+                    return "#ffffff"
+                if (Plasmoid.configuration.useCustomColor)
+                    return root.customTextColor
+                return Kirigami.Theme.textColor
+            }
             text: root.balance.replace(
                 /([0-9]+\.[0-9]+) USD/g,
                                        function(match, value) {
@@ -260,11 +251,10 @@ PlasmoidItem {
 
         PC.Label {
             visible: Plasmoid.configuration.showThemeDiagnostics
-            text: "v2.3 · theme " + (root.darkTheme ? "dark" : "light")
-                  + " · text " + root.systemTextColor
-                  + " · mode " + Plasmoid.configuration.amountColorMode
+            text: "v2.5 · custom " + (Plasmoid.configuration.useCustomColor ? "on" : "off")
+                  + " · window text " + root.systemTextColor
+                  + " · panel text " + (amount ? amount.color : "-")
                   + " · limit " + (root.limitReached ? "reached" : "ok")
-                  + " · fg " + root.taskbarTextColor
                   + " · bg " + root.taskbarBackgroundColor
             font.pixelSize: 10
             opacity: 0.7

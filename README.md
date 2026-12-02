@@ -21,10 +21,4 @@ kpackagetool6 --type Plasma/Applet --upgrade deepseek-monitor-theme.plasmoid
 systemctl --user restart plasma-plasmashell.service
 ```
 
-## Coloring
-
-The amount text follows the Plasma light/dark color scheme automatically. Set
-"Taskbar amount color" to "System (automatic)" for that. When the USD balance
-drops to or below the configured limit, the background of the taskbar element
-turns red and the text switches to white so it stays readable.
 
