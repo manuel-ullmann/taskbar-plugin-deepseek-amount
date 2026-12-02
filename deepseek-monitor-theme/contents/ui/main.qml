@@ -15,24 +15,48 @@ PlasmoidItem {
     property var current: ({})
     property string lastKey: ""
 
-    // Follows the active Plasma/Kirigami color scheme. It is re-evaluated
-    // automatically when the system switches between light and dark themes
-    // (e.g. time based switching), so the taskbar text follows along.
-    readonly property bool darkTheme: Kirigami.Theme.backgroundColor.computeLuminance() < 0.5
+    // Plasma's own text color for this widget. Kirigami.Theme follows the
+    // currently active Plasma color scheme and is re-evaluated automatically
+    // on every light/dark switch (including time based switching), so the
+    // amount follows the taskbar without any polling.
+    readonly property color systemTextColor: Kirigami.Theme.textColor
+
+    // Light text means a dark background and therefore the dark theme. The
+    // background color is only used as a fallback because panels can use a
+    // different Plasma color group than the window background.
+    readonly property bool darkTheme: {
+        if (systemTextColor.a > 0)
+            return systemTextColor.computeLuminance() > 0.5
+        return Kirigami.Theme.backgroundColor.computeLuminance() < 0.5
+    }
 
     readonly property color lightAmountColor: validColor(
         Plasmoid.configuration.lightAmountColor, "#000000")
     readonly property color darkAmountColor: validColor(
         Plasmoid.configuration.darkAmountColor, "#FFFFFF")
 
+    readonly property color alertColor: "#e53935"
+
+    // Text color only follows the light/dark theme (or the manual override).
+    // The limit warning is not drawn with the text color anymore.
     property color taskbarAmountColor: {
-        if (isRedThresholdReached()) return "#e53935"
         switch (Number(Plasmoid.configuration.amountColorMode)) {
         case 1: return lightAmountColor
         case 2: return darkAmountColor
         default: return darkTheme ? darkAmountColor : lightAmountColor
         }
     }
+
+    readonly property bool limitReached: isRedThresholdReached()
+
+    // Background of the taskbar element: transparent normally, red as soon as
+    // the USD amount drops to or below the configured limit.
+    readonly property color taskbarBackgroundColor: limitReached
+        ? alertColor : "transparent"
+
+    // Keep the amount readable while the red warning background is shown.
+    readonly property color taskbarTextColor: limitReached
+        ? "#ffffff" : taskbarAmountColor
 
     function validColor(value, fallback) {
         const text = String(value || "").trim()
@@ -165,16 +189,27 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
 
     compactRepresentation: Item {
-        Layout.minimumWidth: amount.implicitWidth + 4
-        Layout.preferredWidth: amount.implicitWidth + 4
-        Layout.minimumHeight: amount.implicitHeight
-        implicitWidth: amount.implicitWidth + 4
-        implicitHeight: amount.implicitHeight
+        id: compact
+
+        readonly property int horizontalPadding: 6
+        readonly property int verticalPadding: 2
+
+        Layout.minimumWidth: amount.implicitWidth + 2 * horizontalPadding
+        Layout.preferredWidth: amount.implicitWidth + 2 * horizontalPadding
+        Layout.minimumHeight: amount.implicitHeight + 2 * verticalPadding
+        implicitWidth: amount.implicitWidth + 2 * horizontalPadding
+        implicitHeight: amount.implicitHeight + 2 * verticalPadding
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 3
+            color: root.taskbarBackgroundColor
+        }
 
         PC.Label {
             id: amount
             anchors.centerIn: parent
-            color: root.taskbarAmountColor
+            color: root.taskbarTextColor
             text: root.balance.replace(
                 /([0-9]+\.[0-9]+) USD/g,
                                        function(match, value) {
@@ -219,6 +254,20 @@ PlasmoidItem {
 
         PC.Label {
             text: root.status
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+
+        PC.Label {
+            visible: Plasmoid.configuration.showThemeDiagnostics
+            text: "v2.3 · theme " + (root.darkTheme ? "dark" : "light")
+                  + " · text " + root.systemTextColor
+                  + " · mode " + Plasmoid.configuration.amountColorMode
+                  + " · limit " + (root.limitReached ? "reached" : "ok")
+                  + " · fg " + root.taskbarTextColor
+                  + " · bg " + root.taskbarBackgroundColor
+            font.pixelSize: 10
+            opacity: 0.7
             wrapMode: Text.Wrap
             Layout.fillWidth: true
         }
