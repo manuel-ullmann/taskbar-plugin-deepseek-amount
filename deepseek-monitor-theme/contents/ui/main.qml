@@ -1,5 +1,5 @@
 import QtQuick
-import org.kde.plasma.core as PlasmaCore
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import QtQuick.Controls as QQC
 import org.kde.plasma.plasmoid
@@ -14,13 +14,29 @@ PlasmoidItem {
     property bool busy: false
     property var current: ({})
     property string lastKey: ""
+
+    // Follows the active Plasma/Kirigami color scheme. It is re-evaluated
+    // automatically when the system switches between light and dark themes
+    // (e.g. time based switching), so the taskbar text follows along.
+    readonly property bool darkTheme: Kirigami.Theme.backgroundColor.computeLuminance() < 0.5
+
+    readonly property color lightAmountColor: validColor(
+        Plasmoid.configuration.lightAmountColor, "#000000")
+    readonly property color darkAmountColor: validColor(
+        Plasmoid.configuration.darkAmountColor, "#FFFFFF")
+
     property color taskbarAmountColor: {
         if (isRedThresholdReached()) return "#e53935"
         switch (Number(Plasmoid.configuration.amountColorMode)) {
-        case 1: return Plasmoid.configuration.lightAmountColor || "#000000"
-        case 2: return Plasmoid.configuration.darkAmountColor || "#FFFFFF"
-        default: return PlasmaCore.Theme.textColor
+        case 1: return lightAmountColor
+        case 2: return darkAmountColor
+        default: return darkTheme ? darkAmountColor : lightAmountColor
         }
+    }
+
+    function validColor(value, fallback) {
+        const text = String(value || "").trim()
+        return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(text) ? text : fallback
     }
 
     function isRedThresholdReached() {

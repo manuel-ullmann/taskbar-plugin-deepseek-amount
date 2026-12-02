@@ -15,7 +15,8 @@ Item {
         QQC.Label { text: "Refresh interval (minutes)" }
         QQC.SpinBox { id: refreshInterval; from: 1; to: 1440; value: 15; editable: true; Layout.fillWidth: true }
         QQC.Label { text: "Taskbar amount color" }
-        QQC.ComboBox { id: amountColorMode; model: ["System", "Light", "Dark"]; Layout.fillWidth: true }
+        QQC.ComboBox { id: amountColorMode; model: ["System (automatic)", "Light", "Dark"]; Layout.fillWidth: true }
+        QQC.Label { text: "System follows the light/dark switch of the Plasma theme automatically."; wrapMode: Text.WordWrap; Layout.fillWidth: true }
         QQC.Label { text: "Light mode text color" }
         RowLayout {
             Rectangle { width: 24; height: 24; color: lightAmountColor.text; border.color: "#808080" }
